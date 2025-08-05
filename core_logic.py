@@ -1,60 +1,13 @@
 import trimesh
 import random
-import pyglet
 import numpy
 from trimesh import transformations
 from trimesh.viewer import SceneViewer
 from trimesh.scene import lighting
 from PIL import Image
+from furniture import create_table, create_chair, create_sofa, create_bookshelf
 
-# Keep a list of active viewers to prevent them from being garbage collected
 active_viewers = []
-
-def create_table(table_top_size=(1.2, 0.8, 0.05), leg_height=0.7, leg_radius=0.05):
-    """Creates a simple table mesh."""
-    table_top = trimesh.creation.box(extents=table_top_size)
-    table_top.visual.face_colors = [139, 69, 19, 255]  # Brown
-
-    legs = []
-    for i in [-1, 1]:
-        for j in [-1, 1]:
-            leg_transform = transformations.translation_matrix([
-                i * (table_top_size[0] / 2 - leg_radius),
-                j * (table_top_size[1] / 2 - leg_radius),
-                -leg_height / 2
-            ])
-            leg = trimesh.creation.cylinder(radius=leg_radius, height=leg_height, transform=leg_transform)
-            leg.visual.face_colors = [139, 69, 19, 255]
-            legs.append(leg)
-
-    table = trimesh.util.concatenate([table_top] + legs)
-    return table
-
-def create_chair(seat_size=(0.5, 0.5, 0.05), leg_height=0.4, back_height=0.5, leg_radius=0.04):
-    """Creates a simple chair mesh."""
-    seat = trimesh.creation.box(extents=seat_size)
-    seat.visual.face_colors = [160, 82, 45, 255] # Sienna
-
-    legs = []
-    for i in [-1, 1]:
-        for j in [-1, 1]:
-            leg_transform = transformations.translation_matrix([
-                i * (seat_size[0] / 2 - leg_radius),
-                j * (seat_size[1] / 2 - leg_radius),
-                -leg_height / 2
-            ])
-            leg = trimesh.creation.cylinder(radius=leg_radius, height=leg_height, transform=leg_transform)
-            leg.visual.face_colors = [160, 82, 45, 255]
-            legs.append(leg)
-    
-    back_transform = transformations.translation_matrix([
-        0, -seat_size[1]/2 + 0.02, back_height/2
-    ])
-    backrest = trimesh.creation.box(extents=(seat_size[0], 0.04, back_height), transform=back_transform)
-    backrest.visual.face_colors = [160, 82, 45, 255]
-
-    chair = trimesh.util.concatenate([seat] + legs + [backrest])
-    return chair
 
 def create_door_and_window(wall, wall_width, wall_height, wall_thickness):
     """
@@ -129,39 +82,6 @@ def create_room_mesh(room_layout, wall_height=3.0, wall_thickness=0.1):
 
     room_mesh = trimesh.util.concatenate([floor, wall1_with_openings, wall2, wall3, wall4, door_frame, window_frame])
     return room_mesh, door_pos, door_w
-
-def create_sofa(sofa_size=(2.0, 0.9, 0.8), seat_height=0.4, back_height=0.4):
-    """Creates a simple sofa mesh."""
-    base = trimesh.creation.box(extents=(sofa_size[0], sofa_size[1], seat_height))
-    base.visual.face_colors = [100, 100, 100, 255] # Grey
-
-    back_transform = transformations.translation_matrix([
-        0, -sofa_size[1]/2 + 0.1, seat_height/2 + back_height/2
-    ])
-    backrest = trimesh.creation.box(extents=(sofa_size[0], 0.2, back_height), transform=back_transform)
-    backrest.visual.face_colors = [100, 100, 100, 255]
-
-    sofa = trimesh.util.concatenate([base, backrest])
-    return sofa
-
-def create_bookshelf(shelf_size=(1.0, 0.3, 1.8), shelf_thickness=0.05):
-    """Creates a simple bookshelf mesh."""
-    sides = []
-    for i in [-1, 1]:
-        side_transform = transformations.translation_matrix([i * (shelf_size[0] / 2 - shelf_thickness / 2), 0, 0])
-        side = trimesh.creation.box(extents=(shelf_thickness, shelf_size[1], shelf_size[2]), transform=side_transform)
-        side.visual.face_colors = [139, 69, 19, 255]
-        sides.append(side)
-
-    shelves = []
-    for i in range(4):
-        shelf_transform = transformations.translation_matrix([0, 0, i * (shelf_size[2] / 3) - shelf_size[2]/2 + shelf_thickness])
-        shelf = trimesh.creation.box(extents=(shelf_size[0] - shelf_thickness*2, shelf_size[1], shelf_thickness), transform=shelf_transform)
-        shelf.visual.face_colors = [139, 69, 19, 255]
-        shelves.append(shelf)
-
-    bookshelf = trimesh.util.concatenate(sides + shelves)
-    return bookshelf
 
 def generate_and_show_room():
     """
@@ -254,39 +174,3 @@ def generate_and_show_room():
     # 5. Show the scene in a new, non-blocking window
     viewer = SceneViewer(scene, start_loop=False, smooth=True)
     active_viewers.append(viewer)
-
-def main():
-    """
-    Main function to create a controller window and handle key presses.
-    """
-    # Create the main controller window
-    controller_window = pyglet.window.Window(width=400, height=100, caption="Room Generator Control")
-    
-    label = pyglet.text.Label('Press N to generate a new room in a new window.',
-                              font_name='Arial',
-                              font_size=12,
-                              x=controller_window.width // 2,
-                              y=controller_window.height // 2,
-                              anchor_x='center', anchor_y='center')
-
-    @controller_window.event
-    def on_draw():
-        controller_window.clear()
-        label.draw()
-
-    @controller_window.event
-    def on_key_press(symbol, modifiers):
-        if symbol == pyglet.window.key.N:
-            generate_and_show_room()
-
-    print("Starting controller window. Press 'N' to create a new room window.")
-    print("Close the controller window to exit the program.")
-    pyglet.app.run()
-    print("\nProgram exited.")
-
-
-if __name__ == '__main__':
-    try:
-        main()
-    except KeyboardInterrupt:
-        print("\nProgram exited forcefully.")

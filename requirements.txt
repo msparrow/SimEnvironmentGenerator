@@ -1,0 +1,6 @@
+trimesh
+numpy
+Pillow
+scipy
+manifold3d
+pyglet<2
